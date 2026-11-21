@@ -72,7 +72,7 @@ Run the installer once. With no config files present, it copies the two samples 
 flags that step as failed; quit (`q`) and fill them in:
 
 ```sh
-scripts/deploy.sh install
+scripts/deploy.sh install production    # the environment name is required: no default
 ```
 
 Edit `api/configs/magrathea.conf`:
@@ -172,8 +172,12 @@ gitignored; never commit them.
 ### 4. Install
 
 ```sh
-WEB_USER=www-data scripts/deploy.sh install
+WEB_USER=www-data scripts/deploy.sh install production
 ```
+
+The last argument is the environment name (`production`, `staging`...): the config section every
+check reads. It's required, there's no default, and it has to match `use_environment` in
+`magrathea.conf` (the installer fails otherwise; on a fresh install it writes it there for you).
 
 `WEB_USER` is whoever PHP runs as (`www-data` on Debian/Ubuntu Apache; on DreamHost
 and similar shared hosts it's your own user, so use `WEB_USER=$USER`). The script:
@@ -406,7 +410,7 @@ Point the document root at **`api/src/`**. That's all the API and the admin app 
 `api/src/.htaccess` handles routing, and `/app` is a committed symlink to `dist/`.
 
 ```sh
-scripts/deploy.sh vhost
+scripts/deploy.sh vhost production
 ```
 
 prints an Apache vhost built from your configs. It includes the `/storage` block only

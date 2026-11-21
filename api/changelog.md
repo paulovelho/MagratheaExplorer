@@ -2,6 +2,9 @@
 
 ## 1.5.0
 unreleased
+- **breaking:** `deploy.sh install` and `deploy.sh vhost` take the environment name as a required
+  argument (`deploy.sh install production`); `production` is no longer assumed. It must match
+  `magrathea.conf`'s `use_environment`, which a fresh install now writes for you.
 - **breaking:** The 1.5.0 instance settings (`verbatim_default`, `convert_max_*`, `processor_*`,
   `max_pixels`, `inline_*`, `cron_process_*`, `processing_max_attempts`, `processing_tmp_path`,
   `client_ip_header`, `idempotency_retention_h`, `source_url_*`, `folder_delete_*`) are read from

@@ -10,8 +10,12 @@
 #
 #   git clone <repo-url> /var/www/explorer && cd /var/www/explorer
 #   (cd api && composer install --no-dev --optimize-autoloader)
-#   scripts/deploy.sh install       # menu of install steps: checks, configs, dirs, database, processor
-#   scripts/deploy.sh vhost         # print a sample Apache vhost for this instance
+#   scripts/deploy.sh install <env>  # menu of install steps: checks, configs, dirs, database, processor
+#   scripts/deploy.sh vhost <env>    # print a sample Apache vhost for this instance
+#
+# <env> is the environment name (production, staging, dev...): the [section] read in every
+# config file. There is no default -- it has to be said. It must match magrathea.conf's
+# [general] use_environment, which is what the app itself reads at runtime.
 #
 # install shows the list of steps with how each one went, and you pick what runs
 # next -- Enter runs the suggested one, so a clean install is just Enter all the way.
@@ -33,26 +37,26 @@ ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 API_DIR="$ROOT_DIR/api"
 CONF_DIR="$API_DIR/configs"
 WEB_USER="${WEB_USER:-www-data}"
+ENVIRONMENT=""   # set from the command line, see the end of the file
 
 info()  { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 warn()  { printf '\033[1;33m!!\033[0m  %s\n' "$*" >&2; }
 fail()  { printf '\033[1;31mxx\033[0m  %s\n' "$*" >&2; return 1; }
 
-# Reads a value out of one of the ini configs, from the section that
-# magrathea.conf's [general] use_environment points at -- same lookup the app does,
-# including "$=VAR" values, which the framework reads from the environment.
+# Reads a value out of one of the ini configs, from the [$ENVIRONMENT] section -- same lookup
+# the app does, including "$=VAR" values, which the framework reads from the environment.
 conf() {
 	local file="$1" key="$2"
 	php -r '
-		$env = @parse_ini_file($argv[1], true)["general"]["use_environment"] ?? "production";
-		$ini = @parse_ini_file($argv[2], true) ?: [];
-		$value = $ini[$env][$argv[3]] ?? "";
+		$ini = @parse_ini_file($argv[1], true) ?: [];
+		$value = $ini[$argv[2]][$argv[3]] ?? "";
 		if (is_string($value) && strpos($value, "$=") === 0) $value = getenv(substr($value, 2)) ?: "";
 		echo $value;
-	' "$CONF_DIR/magrathea.conf" "$CONF_DIR/$file" "$key"
+	' "$CONF_DIR/$file" "$ENVIRONMENT" "$key"
 }
 
-environment() {
+# The environment magrathea.conf itself points at, i.e. the one the app will read.
+configured_environment() {
 	php -r 'echo @parse_ini_file($argv[1], true)["general"]["use_environment"] ?? "";' "$CONF_DIR/magrathea.conf"
 }
 
@@ -101,7 +105,7 @@ menu() {
 	local i mark choice default
 	while true; do
 		echo
-		info "Magrathea Explorer $(cat "$API_DIR/version") -- install"
+		info "Magrathea Explorer $(cat "$API_DIR/version") -- install ($ENVIRONMENT)"
 		for i in "${!STEPS[@]}"; do
 			case "${STATUS[$i]}" in
 				ok)     mark='\033[1;32m  ok  \033[0m' ;;
@@ -195,6 +199,9 @@ setup_configs() {
 	for name in magrathea.conf storage.conf processing.conf; do
 		if [ ! -f "$CONF_DIR/$name" ]; then
 			cp "$CONF_DIR/$name.sample" "$CONF_DIR/$name" || return 1
+			if [ "$name" = magrathea.conf ]; then
+				sed -i -E "s/^([[:space:]]*use_environment[[:space:]]*=).*/\\1 \"$ENVIRONMENT\"/" "$CONF_DIR/$name" || return 1
+			fi
 			chmod 640 "$CONF_DIR/$name"
 			warn "created api/configs/$name from its sample"
 			created=1
@@ -203,8 +210,8 @@ setup_configs() {
 	if [ $created -eq 1 ]; then
 		cat >&2 <<-EOF
 
-		Fill in the [production] sections before running install again:
-		  api/configs/magrathea.conf  -- set [general] use_environment = "production",
+		Fill in the [$ENVIRONMENT] sections before running install again:
+		  api/configs/magrathea.conf  -- [general] use_environment is "$ENVIRONMENT",
 		                                 db_*, app_url, jwt_key, logs_path, cache_path
 		  api/configs/storage.conf    -- driver = "local" (local_path + local_url)
 		                                 or "s3" (endpoint/bucket/keys; R2 = region "auto")
@@ -215,10 +222,13 @@ setup_configs() {
 }
 
 check_configs() {
-	local env; env="$(environment)"
-	info "Checking configuration (environment: ${env:-<none>})"
-	[ -n "$env" ] || fail "magrathea.conf: [general] use_environment is not set" || return 1
-	[ "$env" = "production" ] || warn "magrathea.conf's use_environment is \"$env\", not \"production\""
+	local env="$ENVIRONMENT" configured
+	info "Checking configuration (environment: $env)"
+	configured="$(configured_environment)"
+	# The app reads the section magrathea.conf names, not the one given here: a mismatch means
+	# this check would bless a section the running instance never looks at.
+	[ "$configured" = "$env" ] \
+		|| fail "magrathea.conf: [general] use_environment is \"${configured:-<not set>}\", not \"$env\" -- fix it, or install with the other name" || return 1
 
 	local errors=0 key file
 	for file in magrathea.conf storage.conf processing.conf; do
@@ -433,6 +443,13 @@ cmd_install() {
 	summary || return 1
 	print_next_steps
 }
+
+# The environment is mandatory: guessing one would check (and write) the wrong sections.
+if [ $# -ge 1 ] && { [ "$1" = install ] || [ "$1" = vhost ]; }; then
+	[ $# -eq 2 ] || { fail "$1 needs an environment name: scripts/deploy.sh $1 <env>"; exit 1; }
+	[[ "$2" =~ ^[A-Za-z0-9_-]+$ ]] || { fail "invalid environment name: $2"; exit 1; }
+	ENVIRONMENT="$2"
+fi
 
 case "${1:-}" in
 	install) cmd_install ;;
