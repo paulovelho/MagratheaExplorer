@@ -31,7 +31,7 @@ final class Idempotency {
 	const STATUS_IN_PROGRESS = "in_progress";
 	const STATUS_DONE = "done";
 
-	/** Hours a record is kept, at least (the blueprint's floor). magrathea.conf `idempotency_retention_h` raises it. */
+	/** Hours a record is kept, at least (the blueprint's floor). processing.conf `idempotency_retention_h` raises it. */
 	const MIN_RETENTION_H = 24;
 	const MIN_LEASE_S = 120;
 	/** What a request may take when PHP sets no `max_execution_time` (0): deploy.md's 300. */
@@ -101,11 +101,11 @@ final class Idempotency {
 		return max(self::MIN_LEASE_S, $request + 60);
 	}
 
-	/** magrathea.conf `idempotency_retention_h`: 24 when absent. Below 24 → 5004. */
+	/** processing.conf `idempotency_retention_h`: 24 when absent. Below 24 → 5004. */
 	public static function RetentionHours(): int {
 		$hours = ExplorerConfig::GetPositiveInt("idempotency_retention_h", self::MIN_RETENTION_H);
 		if($hours < self::MIN_RETENTION_H) {
-			ErrorCodes::Instance()->ThrowException(5004, null, "magrathea.conf `idempotency_retention_h` (".self::MIN_RETENTION_H." at least)");
+			ErrorCodes::Instance()->ThrowException(5004, null, "processing.conf `idempotency_retention_h` (".self::MIN_RETENTION_H." at least)");
 		}
 		return $hours;
 	}

@@ -16,7 +16,7 @@ namespace MagratheaExplorer\File;
  *   web host has one;
  * - IPv4 only as four decimal numbers: `2130706433`, `0x7f.1`, `127.1` and `017.0.0.1` are all
  *   refused (curl and browsers would read them as 127.0.0.1);
- * - port 443, or one magrathea.conf `source_url_ports` adds.
+ * - port 443, or one processing.conf `source_url_ports` adds.
  *
  * Whether the address is public is SafeFetcher's (it resolves the name first). The path and
  * query keep what was sent, with dot segments removed and bytes outside RFC 3986 (spaces,

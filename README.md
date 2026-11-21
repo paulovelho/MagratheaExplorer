@@ -60,8 +60,11 @@ for the machine-readable route contract.
    ```
    cp api/configs/magrathea.conf.sample api/configs/magrathea.conf
    cp api/configs/storage.conf.sample api/configs/storage.conf
+   cp api/configs/processing.conf.sample api/configs/processing.conf
    ```
    - `magrathea.conf` — DB credentials, `app_url`, timezone (same shape as Images3's).
+   - `processing.conf` — uploads, the image processor, cron, uploads from a URL. Every key has a
+     default; only `processor_command` needs setting (see `docs/deploy.md`).
    - `storage.conf` — pick exactly one storage driver, instance-wide:
      - `driver = "local"` — set `local_path` (a folder your vhost serves directly) and
        `local_url` (its public base URL).
@@ -133,7 +136,7 @@ docs/openapi.yaml, docs/skills.md          -> API contract + AI-agent guide
 api/                                        -> JSON API project (document root: api/src/)
   composer.json / composer.lock / vendor/  -> see note above
   version, changelog.md                    -> kept in sync on every version bump (see claude.md)
-  configs/                                 -> magrathea.conf, storage.conf
+  configs/                                 -> magrathea.conf, storage.conf, processing.conf
   database/database.sql                    -> framework tables + project schema (fresh installs)
   database/migrations/                     -> per-version upgrade scripts for a running instance
   backups/, cache/, logs/, storage/        -> runtime dirs (gitignored, mounted into the container)

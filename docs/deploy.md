@@ -79,7 +79,7 @@ Edit `api/configs/magrathea.conf`:
 
 ```ini
 [general]
-	use_environment = "production"      ; picks the [production] section in BOTH config files
+	use_environment = "production"      ; picks the [production] section in ALL config files
 
 [production]
 	db_host = "127.0.0.1"
@@ -102,9 +102,15 @@ database's times are kept in. The admin shows them in it; the API converts them 
 - In a zone with daylight saving, one local hour a year happens twice, and the API's UTC for a
   time stored in it may be an hour off. Sao Paulo has had no DST since 2019; `UTC` avoids it.
 
-Optional keys, in the same environment section (absent = the default shown):
+The instance's own settings live in **`api/configs/processing.conf`** (copy
+`processing.conf.sample`; `deploy.sh` does it on a fresh install). Same environments as
+`magrathea.conf`: the section `use_environment` picks there is the one read here. Every key is
+optional (absent, or no file = the default shown), but `processor_command`, which has none and
+which images need ([Image processor](#image-processor)). Keys of these left in `magrathea.conf`
+are **ignored**: `deploy.sh install` warns about them.
 
 ```ini
+[production]
 	verbatim_default = "false"       ; images without a `verbatim` flag: false = strip + convert, true = store as sent
 	convert_max_bytes = "25M"        ; non-verbatim images above either limit are refused (4131)
 	convert_max_pixels = "40000000"  ; width x height
@@ -136,7 +142,7 @@ Optional keys, in the same environment section (absent = the default shown):
   orientation 5-8, portrait photos) needs a second canvas (~470 MB at 40 MP), so it counts 1.5x
   its pixels: about 26.7 MP at the default. Raise the limits only together with `memory_limit`.
   Verbatim uploads skip conversion: PHP never decodes them.
-- A value these keys can't read fails every upload with 5004 naming the key. The processing
+- A value these keys can't read fails every upload with 5004 naming `processing.conf` and the key. The processing
   keys (`processor_*`, `max_pixels`, `inline_*`, `processing_max_attempts`) don't fail uploads:
   every image upload is stored with processing status `failed` and an error naming the key.
 - `processing_tmp_path` is the instance's own scratch folder: `cron.php`'s lock files, the
@@ -160,7 +166,7 @@ Optional keys, in the same environment section (absent = the default shown):
 
 Then fill in `api/configs/storage.conf` for the storage type you picked:
 [local](setup-local.md#storageconf), [R2](setup-s3-cloudflare.md#4-storageconf) or
-[AWS S3](setup-s3-aws.md#7-storageconf). Both config files are
+[AWS S3](setup-s3-aws.md#7-storageconf). The config files are
 gitignored; never commit them.
 
 ### 4. Install
@@ -343,7 +349,7 @@ plus the web PHP and cron checks.
 
    `pyvips-binary` is libvips itself, a self-contained wheel: no system libvips needed, and every
    server runs the same build.
-2. Point `processor_command` at it in `magrathea.conf`. It's an argv in JSON, single-quoted in
+2. Point `processor_command` at it in `processing.conf`. It's an argv in JSON, single-quoted in
    the ini, absolute paths only:
 
    ```ini
@@ -389,10 +395,10 @@ plus the web PHP and cron checks.
 - **If the system Python is upgraded**, the venv's interpreter disappears. Every run then fails
   with a Python error (`No such file or directory`, `No module named …`), and run-fixtures shows
   it. Rebuild the venv: `rm -rf ~/explorer-venv`, then step 1 again.
-- **Anyone who can log into the admin can run commands as `WEB_USER`.** The admin's Setup →
-  Configuration File page writes `magrathea.conf`, so it can change `processor_command`. That page
-  can also add keys that aren't there yet. Treat admin accounts as shell accounts: strong
-  passwords, and no account for anyone you wouldn't give SSH to.
+- **`processor_command` runs a program as `WEB_USER`.** It lives in `processing.conf`, which the
+  admin's Setup → Configuration File page does not write (it only edits `magrathea.conf`), so an
+  admin login can't change it. Whoever can edit that file on the server can: keep it to people
+  you'd give SSH to.
 
 ### 5. Web server
 
@@ -449,7 +455,7 @@ doesn't touch existing keys. Created keys are logged, without secrets, to
 Failed provisioning authentications are limited to 10 per 15 minutes per client IP; then that
 IP gets 429 until the window ends, even with the right secret. Behind Cloudflare or another
 proxy, every request comes from the proxy's address, so one attacker would lock everyone out:
-set `client_ip_header` (`CF-Connecting-IP` for Cloudflare) in `magrathea.conf`. Only do that
+set `client_ip_header` (`CF-Connecting-IP` for Cloudflare) in `processing.conf`. Only do that
 when the origin is reachable through the proxy alone, since anyone reaching it directly can
 send that header. `cron.php --process` purges the counts after a day.
 

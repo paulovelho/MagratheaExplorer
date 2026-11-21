@@ -13,7 +13,7 @@ $elements->Header("Processing");
 			<? if($configError !== null): ?>
 				<? $elements->Alert("<strong>The processor settings can't be read:</strong> ".htmlspecialchars($configError)." Image uploads end up with processing status <code>failed</code>.", "danger", false); ?>
 			<? elseif($runner === null): ?>
-				<? $elements->Alert("<strong>No processor configured</strong> (<code>processor_command</code> in magrathea.conf). Images get no properties and no renditions (status <code>none</code>), and queued jobs wait. See docs/deploy.md, \"Image processor\".", "warning", false); ?>
+				<? $elements->Alert("<strong>No processor configured</strong> (<code>processor_command</code> in processing.conf). Images get no properties and no renditions (status <code>none</code>), and queued jobs wait. See docs/deploy.md, \"Image processor\".", "warning", false); ?>
 			<? else: ?>
 				<? $elements->Alert("Processor: <code>".htmlspecialchars(implode(" ", $runner->command))."</code>, timeout ".$runner->timeoutS." s, memory ".$runner->memoryMb." MB. Check it with <code>php api/processor/run-fixtures.php</code>.", "light", false); ?>
 			<? endif; ?>

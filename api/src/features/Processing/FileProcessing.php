@@ -134,7 +134,7 @@ final class FileProcessing {
 		}
 		$runner = ProcessorRunner::FromConfig();
 		if($runner === null) {
-			ErrorCodes::Instance()->ThrowException(5004, null, "no `processor_command` in magrathea.conf: renditions can't be made");
+			ErrorCodes::Instance()->ThrowException(5004, null, "no `processor_command` in processing.conf: renditions can't be made");
 		}
 		try {
 			$specs = (new Key($file->key_id))->RenditionSpecs();
@@ -172,7 +172,7 @@ final class FileProcessing {
 	 */
 	public static function RegenerateMany(int $keyId, ?int $folderId = null, ?callable $onFile = null): array {
 		if(ProcessorRunner::FromConfig() === null) {
-			ErrorCodes::Instance()->ThrowException(5004, null, "no `processor_command` in magrathea.conf: renditions can't be made");
+			ErrorCodes::Instance()->ThrowException(5004, null, "no `processor_command` in processing.conf: renditions can't be made");
 		}
 		$where = "`key_id` = ".$keyId." AND `file_type` = 'image'".($folderId !== null ? " AND `folder_id` = ".$folderId : "");
 		$queued = 0;

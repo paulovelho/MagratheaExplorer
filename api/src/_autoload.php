@@ -13,6 +13,7 @@ Magrathea\MagratheaPHP::Instance()
 		"admin/Storage",
 		"admin/Import",
 		"admin/Duplicates",
+		"admin/ProcessingConfig",
 		"shared",
 		"error-manager",
 	)

@@ -54,6 +54,7 @@ class MagratheaExplorerAdmin extends Admin implements \Magrathea\Admin\iAdmin {
 		$this->features["import"] = new ImportAdmin();
 		$this->features["duplicates"] = new DuplicatesAdmin();
 		$this->features["processing"] = new ProcessingAdmin();
+		$this->features["processing-config"] = new ProcessingConfigAdmin();
 		$this->features["share"] = new ShareAdmin();
 		$this->AddFeaturesArray($this->features);
 	}
@@ -65,6 +66,7 @@ class MagratheaExplorerAdmin extends Admin implements \Magrathea\Admin\iAdmin {
 			->Add($this->features["import"]->GetMenuItem())
 			->Add($this->features["duplicates"]->GetMenuItem())
 			->Add($this->features["processing"]->GetMenuItem())
+			->Add($this->features["processing-config"]->GetMenuItem())
 			->Add($this->features["share"]->GetMenuItem())
 			->Add($this->features["key"]->GetMenuItem())
 			->Add($this->features["provisioning"]->GetMenuItem())

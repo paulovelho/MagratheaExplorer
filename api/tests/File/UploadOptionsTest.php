@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * verbatim = request ?? key.verbatim_default ?? magrathea.conf verbatim_default ?? false;
+ * verbatim = request ?? key.verbatim_default ?? processing.conf verbatim_default ?? false;
  * noConvert = verbatim || (request no_convert ?? false).
  */
 class UploadOptionsTest extends TestCase {

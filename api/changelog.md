@@ -2,6 +2,15 @@
 
 ## 1.5.0
 unreleased
+- **breaking:** The 1.5.0 instance settings (`verbatim_default`, `convert_max_*`, `processor_*`,
+  `max_pixels`, `inline_*`, `cron_process_*`, `processing_max_attempts`, `processing_tmp_path`,
+  `client_ip_header`, `idempotency_retention_h`, `source_url_*`, `folder_delete_*`) are read from
+  a new `api/configs/processing.conf` (same environments as `magrathea.conf`; copy
+  `processing.conf.sample`), not from `magrathea.conf` anymore. Left there they are ignored,
+  silently: move them. No file = every default, so `processor_command` is off until it's set.
+  `deploy.sh install` creates the file and warns about moved keys still in `magrathea.conf`.
+  The admin's Configuration File page only writes `magrathea.conf`, so it can no longer change
+  `processor_command`.
 - **fix:** Security: an uploaded SVG could read any file on the server the PHP user can read.
   SVG metadata stripping parsed with entity substitution on, so an SVG declaring an external
   entity (`<!ENTITY x SYSTEM "file:///…">`) was stored with that file's contents inlined,
@@ -20,12 +29,12 @@ unreleased
   as sent: no metadata strip, no re-encode, so bit depth, ICC profile, DPI and EXIF (GPS
   included) are kept, and the download has the sender's sha256. Without the flag, the key's
   default applies (admin → Keys, "Images without verbatim flag"), else the instance's
-  (`verbatim_default` in `magrathea.conf`, false when absent: nothing changes for existing
+  (`verbatim_default` in `processing.conf`, false when absent: nothing changes for existing
   keys). `verbatim=0` overrides a verbatim default. Bulk imports follow the key's default.
   Files get `verbatim`, and `GET /key` gets `verbatim_default` (the effective value).
 - **breaking:** A non-verbatim image above the conversion limits is refused with 4131 (HTTP 413)
   before anything is stored. Defaults: 25 MB or 40 megapixels (`convert_max_bytes` and
-  `convert_max_pixels` in `magrathea.conf`); a JPEG that has to be turned upright counts 1.5x
+  `convert_max_pixels` in `processing.conf`); a JPEG that has to be turned upright counts 1.5x
   its pixels. Stripping and re-encoding hold the whole image in PHP memory (~8 bytes per
   pixel), so the biggest of these uploads ended in a PHP fatal error; at `memory_limit = 512M`,
   images between 40 and roughly 60 MP still converted and are refused now. Send them with
@@ -109,7 +118,7 @@ unreleased
   secret does: each key is used, rotated and offboarded with its own secret, and its limits stay
   the operator's. *Max keys* caps how many exist (4033). Names are unique (4094). Failed
   authentications are limited to 10 per 15 minutes per client IP (4291, HTTP 429, with
-  `Retry-After`); behind a proxy, set `client_ip_header` in `magrathea.conf`.
+  `Retry-After`); behind a proxy, set `client_ip_header` in `processing.conf`.
 - **new:** `POST /key/rotate-secret`: a new secret for the calling key, returned once. The old
   one stops working immediately. The admin has a "Rotate secret" button too.
 - **breaking:** Key secrets are stored as sha256 hashes, not in plaintext, so a database dump no
@@ -133,7 +142,7 @@ unreleased
   true`; while the first is still running, 4091 (409); with a different request (another file,
   folder, tags, flags or name), 4221 (422). A failed request doesn't count: its retry runs again.
   Keys are per credential, up to 255 printable ASCII characters (else 40011), kept at least
-  24 h (`idempotency_retention_h` in `magrathea.conf`). A replayed `POST /provision/keys` returns
+  24 h (`idempotency_retention_h` in `processing.conf`). A replayed `POST /provision/keys` returns
   the same key with a **new** secret: only the first one's hash was stored, and that response
   never arrived. Without the header, nothing changes.
 - **fix:** An upload whose database insert failed left its object in storage, and a failure
@@ -143,7 +152,7 @@ unreleased
   `cron.php --process`.
 - **new:** Uploads from a URL. `POST /files` takes `source_url` (in a JSON or form body) instead
   of `file`: the server downloads it and stores it like an upload, with the same fields, flags,
-  limits and `Idempotency-Key`. **Off unless `source_url_enabled = "true"`** in `magrathea.conf`
+  limits and `Idempotency-Key`. **Off unless `source_url_enabled = "true"`** in `processing.conf`
   (40012 otherwise): it lets key holders make the server open outbound connections. Only
   `https://` on port 443 (`source_url_ports` adds more), to hosts whose every address is public
   (private, loopback, link-local and reserved ranges are refused, IPv6 included), at most 3
@@ -190,7 +199,7 @@ unreleased
   uploads and its public shares; its name is free again). Up to 200 files it's deleted in the
   request (`{"deleted": true}`); a bigger one answers `{"deleted": false, "pending": true}` and
   `cron.php --process` deletes it, 15 s worth per run (`folder_delete_inline_files`,
-  `folder_delete_max_s` in `magrathea.conf`). Its files keep answering `GET /file/{uuid}` until
+  `folder_delete_max_s` in `processing.conf`). Its files keep answering `GET /file/{uuid}` until
   then. Without `recursive`, nothing changes.
 - **fix:** Two deletes of the same file at the same time lowered the key's `total_size` twice.
 - **db:** `folders.deleting_at`, in `1.5.0_pipeline.sql`.

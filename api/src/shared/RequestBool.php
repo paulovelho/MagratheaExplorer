@@ -26,7 +26,7 @@ class RequestBool {
 	}
 
 	/**
-	 * The parsing alone, for callers with their own error (magrathea.conf, see ExplorerConfig).
+	 * The parsing alone, for callers with their own error (processing.conf, see ExplorerConfig).
 	 * Accepts PHP bools (JSON bodies), the ints 1/0, and the strings above, trimmed and
 	 * case-insensitive. null = not a boolean.
 	 */

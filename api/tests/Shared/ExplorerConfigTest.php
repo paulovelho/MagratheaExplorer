@@ -10,13 +10,29 @@ use MagratheaExplorer\Tests\Support\TestConfig;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-/** magrathea.conf readers: absent → default, unreadable → 5004 naming the key (never its value). */
+/** processing.conf readers: absent → default, unreadable → 5004 naming the key (never its value). */
 class ExplorerConfigTest extends TestCase {
 
 	protected function tearDown(): void {
 		TestConfig::Set();
 		foreach($this->scratch as $dir) ScratchDir::Remove($dir);
 		$this->scratch = [];
+	}
+
+	public function testReadSectionTakesTheEnvironmentsSectionOfProcessingConf(): void {
+		$dir = ScratchDir::Create();
+		$this->scratch[] = $dir;
+		file_put_contents($dir."/processing.conf", "[dev]\n\tmax_pixels = \"111\"\n[production]\n\tmax_pixels = \"222\"\n");
+		$this->assertSame(["max_pixels" => "222"], ExplorerConfig::ReadSection($dir, "production"));
+		$this->assertSame(["max_pixels" => "111"], ExplorerConfig::ReadSection($dir, "dev"));
+	}
+
+	public function testReadSectionWithoutFileOrSectionIsEmpty(): void {
+		$dir = ScratchDir::Create();
+		$this->scratch[] = $dir;
+		$this->assertSame([], ExplorerConfig::ReadSection($dir, "production"));
+		file_put_contents($dir."/processing.conf", "[dev]\n\tmax_pixels = \"111\"\n");
+		$this->assertSame([], ExplorerConfig::ReadSection($dir, "production"));
 	}
 
 	public function testBoolAbsentIsDefault(): void {

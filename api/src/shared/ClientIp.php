@@ -2,13 +2,12 @@
 
 namespace MagratheaExplorer;
 
-use Magrathea\Config;
 
 /**
  * Who a request comes from, for the rate limit on failed authentications and for logs.
  *
  * REMOTE_ADDR by default. Behind Cloudflare or another proxy that's the proxy, so every client
- * would share one bucket and anyone could lock everyone out: magrathea.conf `client_ip_header`
+ * would share one bucket and anyone could lock everyone out: processing.conf `client_ip_header`
  * names the header the proxy puts the client's IP in (`CF-Connecting-IP`, `X-Real-IP`). It's
  * trusted only when it's set, and only when it holds exactly one valid IP. A list
  * (`X-Forwarded-For: a, b`) is refused: its left end is whatever the client wrote.
@@ -21,13 +20,13 @@ final class ClientIp {
 		return self::Resolve($_SERVER, self::ConfiguredHeader());
 	}
 
-	/** magrathea.conf `client_ip_header`. Absent or empty = null (REMOTE_ADDR only). Not a header name → 5004. */
+	/** processing.conf `client_ip_header`. Absent or empty = null (REMOTE_ADDR only). Not a header name → 5004. */
 	public static function ConfiguredHeader(): ?string {
-		$raw = Config::Instance()->Get("client_ip_header");
+		$raw = ExplorerConfig::Raw("client_ip_header");
 		if($raw === null || trim((string)$raw) === "") return null;
 		$header = trim((string)$raw);
 		if(preg_match('/^[A-Za-z0-9-]+$/', $header) !== 1) {
-			ErrorCodes::Instance()->ThrowException(5004, null, "magrathea.conf `client_ip_header`");
+			ErrorCodes::Instance()->ThrowException(5004, null, "processing.conf `client_ip_header`");
 		}
 		return $header;
 	}

@@ -87,7 +87,7 @@ class Key extends MagratheaModel {
 		return $this->verbatim_default !== null ? (bool)$this->verbatim_default : self::InstanceVerbatimDefault();
 	}
 
-	/** magrathea.conf `verbatim_default`. Absent = false: images are stripped and converted, as before 1.5.0. */
+	/** processing.conf `verbatim_default`. Absent = false: images are stripped and converted, as before 1.5.0. */
 	public static function InstanceVerbatimDefault(): bool {
 		return ExplorerConfig::GetBool("verbatim_default", false);
 	}

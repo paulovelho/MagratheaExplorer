@@ -9,7 +9,7 @@
  *   php api/processor/run-fixtures.php [--command='["/path/python","/path/processor.py"]']
  *       [--only=a.png,b.jpg] [--skip-big] [--big-pixels=N] [--keep] [--verbose]
  *
- * Reads magrathea.conf (processor_command, processor_timeout_s, processor_memory_mb, max_pixels,
+ * Reads processing.conf (processor_command, processor_timeout_s, processor_memory_mb, max_pixels,
  * processing_tmp_path); never the database. --command overrides processor_command, to try an
  * engine before configuring it. Pixel checks need GD and are skipped without it.
  *
@@ -47,7 +47,7 @@ try {
 		);
 	} else {
 		$runner = ProcessorRunner::FromConfig();
-		if($runner === null) throw new RuntimeException("processor_command isn't set in magrathea.conf (or pass --command)");
+		if($runner === null) throw new RuntimeException("processor_command isn't set in processing.conf (or pass --command)");
 	}
 	$tmp = ExplorerConfig::ProcessingTmpPath();
 	$expected = json_decode((string)file_get_contents(__DIR__."/fixtures/expected.json"), true, 32, JSON_THROW_ON_ERROR);

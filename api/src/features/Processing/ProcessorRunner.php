@@ -5,7 +5,7 @@ namespace MagratheaExplorer\Processing;
 use MagratheaExplorer\ExplorerConfig;
 
 /**
- * Runs the processor configured in magrathea.conf (`processor_command`) on one file: JSON job on
+ * Runs the processor configured in processing.conf (`processor_command`) on one file: JSON job on
  * stdin, JSON result on stdout. The contract is api/processor/README.md; run-fixtures.php drives
  * an engine through this class, so the fixtures test exactly what Explorer runs.
  *
@@ -81,7 +81,7 @@ final class ProcessorRunner {
 	}
 
 	/**
-	 * The processor magrathea.conf describes, or null when `processor_command` isn't set: no
+	 * The processor processing.conf describes, or null when `processor_command` isn't set: no
 	 * handler, so processing status `none`. A value that can't be read → 5004 (ExplorerConfig).
 	 */
 	public static function FromConfig(): ?self {

@@ -2,7 +2,7 @@
 
 Explorer extracts image properties and makes renditions (thumbnails, previews) through a
 separate program: the **processor**. One file in, properties and files out. The command is
-set per instance (`processor_command` in `magrathea.conf`), so the engine can be replaced
+set per instance (`processor_command` in `processing.conf`), so the engine can be replaced
 without touching Explorer. Setting it up on a server: [docs/deploy.md](../../docs/deploy.md#image-processor).
 
 ```
@@ -24,7 +24,7 @@ use it.
 ## Running the fixtures
 
 ```sh
-php api/processor/run-fixtures.php            # the engine in magrathea.conf
+php api/processor/run-fixtures.php            # the engine in processing.conf
 php api/processor/run-fixtures.php --command='["/home/u/explorer-venv/bin/python","/home/u/explorer/api/processor/vips/processor.py"]'
 ```
 

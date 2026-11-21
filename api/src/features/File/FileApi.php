@@ -23,7 +23,7 @@ class FileApi extends ExplorerApiControl {
 	 * POST /files -- one file, from exactly one of (4001 otherwise):
 	 * - `file`: a multipart upload;
 	 * - `source_url`: an https URL the server downloads (SafeFetcher), in a JSON or form body (or a
-	 *   multipart field). Off unless magrathea.conf `source_url_enabled` is on.
+	 *   multipart field). Off unless processing.conf `source_url_enabled` is on.
 	 * Either one takes `name` (else the file's own), `folder_uuid`, `verbatim`, `no_convert` and
 	 * `tags` (comma-separated, or a JSON list). Header: Idempotency-Key (optional, see Idempotency).
 	 */

@@ -161,7 +161,7 @@ function ProcessQueue(array $options, bool $verbose): int {
 
 	if(!$result["configured"]) {
 		$lines = [];
-		if($verbose) $lines[] = "No processor_command in magrathea.conf: nothing processed.";
+		if($verbose) $lines[] = "No processor_command in processing.conf: nothing processed.";
 		if($verbose || $failuresPurged > 0) $lines[] = $failuresPurged." old failed-authentication window(s) purged.";
 		if($verbose || $idempotencyPurged > 0) $lines[] = $idempotencyPurged." expired Idempotency-Key record(s) purged.";
 		if($verbose || $downloadsSwept > 0) $lines[] = $downloadsSwept." abandoned source_url download(s) removed.";

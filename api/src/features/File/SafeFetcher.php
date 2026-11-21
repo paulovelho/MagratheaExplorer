@@ -2,7 +2,6 @@
 
 namespace MagratheaExplorer\File;
 
-use Magrathea\Config;
 use Magrathea\MagratheaPHP;
 use MagratheaExplorer\ErrorCodes;
 use MagratheaExplorer\ExplorerConfig;
@@ -54,8 +53,8 @@ final class SafeFetcher {
 	/**
 	 * Every argument defaults to production: tests inject a resolver and a policy that allow
 	 * loopback, a local server's port and its CA.
-	 * @param ?int[] $allowedPorts null = magrathea.conf (ConfiguredPorts())
-	 * @param ?int $timeoutS null = magrathea.conf (ConfiguredTimeoutS())
+	 * @param ?int[] $allowedPorts null = processing.conf (ConfiguredPorts())
+	 * @param ?int $timeoutS null = processing.conf (ConfiguredTimeoutS())
 	 */
 	public function __construct(
 		private readonly HostResolver $resolver = new DnsHostResolver(),
@@ -66,25 +65,25 @@ final class SafeFetcher {
 		private readonly int $lowSpeedTimeS = self::LOW_SPEED_TIME_S,
 	) {}
 
-	/** magrathea.conf `source_url_enabled`: uploads from a URL are opt-in. Absent = off. */
+	/** processing.conf `source_url_enabled`: uploads from a URL are opt-in. Absent = off. */
 	public static function IsEnabled(): bool {
 		return ExplorerConfig::GetBool("source_url_enabled", false);
 	}
 
-	/** magrathea.conf `source_url_timeout_s`: the whole fetch, redirects included. Absent = 90, under Cloudflare's 100 s. */
+	/** processing.conf `source_url_timeout_s`: the whole fetch, redirects included. Absent = 90, under Cloudflare's 100 s. */
 	public static function ConfiguredTimeoutS(): int {
 		return ExplorerConfig::GetPositiveInt("source_url_timeout_s", self::DEFAULT_TIMEOUT_S);
 	}
 
-	/** 443, plus magrathea.conf `source_url_ports` (comma-separated). Anything but port numbers there → 5004. */
+	/** 443, plus processing.conf `source_url_ports` (comma-separated). Anything but port numbers there → 5004. */
 	public static function ConfiguredPorts(): array {
 		$ports = [SourceUrl::DEFAULT_PORT];
-		$raw = Config::Instance()->Get("source_url_ports");
+		$raw = ExplorerConfig::Raw("source_url_ports");
 		if($raw === null || trim((string)$raw) === "") return $ports;
 		foreach(explode(",", (string)$raw) as $item) {
 			$item = trim($item);
 			if(preg_match('/^\d{1,5}$/', $item) !== 1 || (int)$item < 1 || (int)$item > 65535) {
-				ErrorCodes::Instance()->ThrowException(5004, null, "magrathea.conf `source_url_ports`");
+				ErrorCodes::Instance()->ThrowException(5004, null, "processing.conf `source_url_ports`");
 			}
 			$ports[] = (int)$item;
 		}

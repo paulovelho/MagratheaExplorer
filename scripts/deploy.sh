@@ -23,7 +23,7 @@
 #              hosts like DreamHost PHP runs as your own user -- set WEB_USER=$USER.
 #   SKIP_DB=1  on install, don't touch the database
 #
-# What it never does: run composer, overwrite an existing magrathea.conf/storage.conf,
+# What it never does: run composer, overwrite an existing magrathea.conf/storage.conf/processing.conf,
 # load the schema into a database that already has tables, apply migrations, or
 # touch /etc (vhost and crontab lines are printed for you to install).
 set -uo pipefail
@@ -192,7 +192,7 @@ check_deps() {
 setup_configs() {
 	info "Checking config files"
 	local created=0 name
-	for name in magrathea.conf storage.conf; do
+	for name in magrathea.conf storage.conf processing.conf; do
 		if [ ! -f "$CONF_DIR/$name" ]; then
 			cp "$CONF_DIR/$name.sample" "$CONF_DIR/$name" || return 1
 			chmod 640 "$CONF_DIR/$name"
@@ -208,6 +208,7 @@ setup_configs() {
 		                                 db_*, app_url, jwt_key, logs_path, cache_path
 		  api/configs/storage.conf    -- driver = "local" (local_path + local_url)
 		                                 or "s3" (endpoint/bucket/keys; R2 = region "auto")
+		  api/configs/processing.conf -- processor_command (the rest has defaults)
 		EOF
 		return 1
 	fi
@@ -220,11 +221,21 @@ check_configs() {
 	[ "$env" = "production" ] || warn "magrathea.conf's use_environment is \"$env\", not \"production\""
 
 	local errors=0 key file
-	for file in magrathea.conf storage.conf; do
+	for file in magrathea.conf storage.conf processing.conf; do
 		php -r 'exit(is_array((@parse_ini_file($argv[1], true) ?: [])[$argv[2]] ?? null) ? 0 : 1);' "$CONF_DIR/$file" "$env" \
 			|| { fail "$file: no [$env] section (or the file doesn't parse)"; errors=1; }
 	done
 	[ $errors -eq 0 ] || return 1
+
+	# Since 1.5.0 these live in processing.conf; left in magrathea.conf they're ignored, silently.
+	local moved=(verbatim_default convert_max_bytes convert_max_pixels processing_tmp_path processor_command
+		processor_timeout_s processor_memory_mb max_pixels inline_max_bytes inline_max_pixels
+		cron_process_max_files cron_process_max_s processing_max_attempts client_ip_header
+		idempotency_retention_h source_url_enabled source_url_timeout_s source_url_ports
+		folder_delete_inline_files folder_delete_max_s)
+	for key in "${moved[@]}"; do
+		[ -z "$(conf magrathea.conf "$key")" ] || warn "magrathea.conf [$env]: $key is ignored there -- move it to processing.conf"
+	done
 
 	# A "$=VAR" value reads as empty here when VAR is only set for the web server, not this shell.
 	for key in db_host db_name db_user app_url jwt_key; do
@@ -247,7 +258,7 @@ check_configs() {
 	done
 
 	[ $errors -eq 0 ] || return 1
-	echo "    magrathea.conf + storage.conf OK (driver: $driver)"
+	echo "    magrathea.conf + storage.conf + processing.conf OK (driver: $driver)"
 }
 
 setup_dirs() {
@@ -258,7 +269,7 @@ setup_dirs() {
 	# Dumps from the admin's Database > Dumps page and `vendor/bin/magrathea db:dump`.
 	backups="$(conf magrathea.conf backups_path)"; backups="${backups:-$API_DIR/backups}"
 	# cron.php's locks and the files it fetches back from storage (--backfill-sha256).
-	tmp="$(conf magrathea.conf processing_tmp_path)"; tmp="${tmp:-$API_DIR/tmp}"
+	tmp="$(conf processing.conf processing_tmp_path)"; tmp="${tmp:-$API_DIR/tmp}"
 	local dirs=("$logs" "$cache" "$backups" "$tmp")
 
 	if [ "$(conf storage.conf driver)" = "local" ]; then
@@ -343,8 +354,8 @@ install_database() {
 # move on from the menu if the instance really has no images.
 check_processor() {
 	info "Checking the image processor"
-	if [ -z "$(conf magrathea.conf processor_command)" ]; then
-		fail "magrathea.conf: processor_command is not set -- images get no thumbnails or renditions (docs/deploy.md, \"Image processor\")"
+	if [ -z "$(conf processing.conf processor_command)" ]; then
+		fail "processing.conf: processor_command is not set -- images get no thumbnails or renditions (docs/deploy.md, \"Image processor\")"
 		return 1
 	fi
 	local cmd=(php "$API_DIR/processor/run-fixtures.php")

@@ -37,7 +37,7 @@ class SystemApi extends MagratheaApiControl {
 
 	/**
 	 * Whether `POST /files` takes `source_url`, so a client can check before relying on it. A
-	 * value magrathea.conf can't read is false here: /settings is public and the app reads it,
+	 * value processing.conf can't read is false here: /settings is public and the app reads it,
 	 * so it has to answer. The upload itself says 5004, naming the key.
 	 */
 	public static function SourceUrlEnabled(): bool {

@@ -30,7 +30,7 @@ $orphanUrl = AdminUrls::Instance()->GetFeatureUrl("AdminBrowser", "OrphanCheck")
 
 	<? if($selectedKeyId && !empty($_GET["regenerate_failed"])): ?>
 	<div class="row mt-3"><div class="col-12">
-		<? $elements->Alert("<strong>Couldn't regenerate.</strong> This instance has no processor (<code>processor_command</code> in magrathea.conf), or its settings can't be read: see docs/deploy.md, \"Image processor\".", "danger", false); ?>
+		<? $elements->Alert("<strong>Couldn't regenerate.</strong> This instance has no processor (<code>processor_command</code> in processing.conf), or its settings can't be read: see docs/deploy.md, \"Image processor\".", "danger", false); ?>
 	</div></div>
 	<? endif; ?>
 

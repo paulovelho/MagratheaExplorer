@@ -12,7 +12,7 @@ use MagratheaExplorer\ExplorerConfig;
  * makes them (see Processing/FileProcessing), outside PHP's memory.
  *
  * Everything here holds the whole image in PHP memory (GD decodes at ~4 bytes per pixel,
- * MetadataStripper copies the file ~3 times), so it's bounded by magrathea.conf's
+ * MetadataStripper copies the file ~3 times), so it's bounded by processing.conf's
  * `convert_max_bytes`/`convert_max_pixels`: see AssertConvertible().
  */
 class ImageProcessor {

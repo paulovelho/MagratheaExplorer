@@ -61,7 +61,7 @@ echo "processor_command = '[\"$HOME/explorer-venv/bin/python\",\"$(readlink -f "
 ```
 
 **What it's for:** it prints the exact `processor_command` line, with the absolute paths filled
-in. Paste it into `$SITE/api/configs/magrathea.conf`, inside the environment section that
+in. Paste it into `$SITE/api/configs/processing.conf` (copy `processing.conf.sample` if it isn't there), inside the environment section that
 `use_environment` picks (normally `[production]`):
 
 ```ini
@@ -95,7 +95,7 @@ Explorer uses, and compares the results with `fixtures/expected.json`:
   with external entities.
 
 Then it generates a 200-megapixel PNG (5 MB, a few seconds) and checks that the processor gets
-through it under the memory limit. It reads `magrathea.conf` and never touches the database.
+through it under the memory limit. It reads `processing.conf` and never touches the database.
 
 **Reading the result:** one line per fixture, `ok` or `FAIL`, with timings and the peak memory
 of each run. Then a summary:
@@ -121,7 +121,7 @@ Useful flags:
 | `--skip-big` | skips the generated 200 MP image |
 | `--only=orient6.jpg,cmyk.jpg` | runs only these fixtures |
 | `--keep` | leaves each job folder in `api/tmp/`, to look at the renditions |
-| `--command='["/path/python","/path/processor.py"]'` | tries a processor without editing `magrathea.conf` |
+| `--command='["/path/python","/path/processor.py"]'` | tries a processor without editing `processing.conf` |
 
 ## 4. Check the web PHP
 
@@ -170,7 +170,7 @@ it. See below.
 
 ## 6. Uploads from a URL
 
-Only where `magrathea.conf` has `source_url_enabled = "true"`. Two things are unknown on
+Only where `processing.conf` has `source_url_enabled = "true"`. Two things are unknown on
 DreamHost until measured: whether its resolver answers `dns_get_record()` quickly, and how long
 its FastCGI layer lets one request run.
 
@@ -222,7 +222,7 @@ Run step 3 again:
 
 | message | meaning | fix |
 |---|---|---|
-| `processor_command isn't set in magrathea.conf` | step 2 is missing, or the line went into a section `use_environment` doesn't pick | step 2 |
+| `processor_command isn't set in processing.conf` | step 2 is missing, or the line went into a section `use_environment` doesn't pick | step 2 |
 | `processor_command[0] isn't an absolute path to an executable file` | the Python path is wrong, or the venv is gone | check the path; step 1 |
 | `No module named 'pyvips'`, `No such file or directory`, `cannot execute` | the venv is broken: DreamHost upgraded Python | step 1, then step 3 |
 | `killed by signal 9` | something outside Explorer killed the processor: usually DreamHost's process watcher | rerun once (the watcher can be transient). If it persists on the generated PNG, lower `max_pixels` (e.g. `100000000`) and `processor_memory_mb` (e.g. `256`) together, and rerun |
