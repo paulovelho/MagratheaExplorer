@@ -5,6 +5,9 @@ unreleased
 - **breaking:** `deploy.sh install` and `deploy.sh vhost` take the environment name as a required
   argument (`deploy.sh install production`); `production` is no longer assumed. It must match
   `magrathea.conf`'s `use_environment`, which a fresh install now writes for you.
+- `deploy.sh`, run as root: the config files it creates are readable by `WEB_USER` (they were
+  root-only), and the configuration check fails when `WEB_USER` can't read them. Started through
+  a symlink, it uses the real path.
 - **breaking:** The 1.5.0 instance settings (`verbatim_default`, `convert_max_*`, `processor_*`,
   `max_pixels`, `inline_*`, `cron_process_*`, `processing_max_attempts`, `processing_tmp_path`,
   `client_ip_header`, `idempotency_retention_h`, `source_url_*`, `folder_delete_*`) are read from

@@ -184,10 +184,12 @@ and similar shared hosts it's your own user, so use `WEB_USER=$USER`). The scrip
 
 1. checks the PHP version and extensions
 2. checks that composer dependencies are installed (`api/vendor/`)
-3. checks that both config files exist (copying the samples if not)
+3. checks that the config files exist (copying the samples if not: mode 640 and, when run as
+   root, `WEB_USER`'s group, so the app can read them)
 4. checks the configuration: `use_environment` points at a section present in both
    files, `db_host`, `db_name`, `db_user`, `app_url` and `jwt_key` are set, and
-   `storage.conf` has every key its `driver` needs
+   `storage.conf` has every key its `driver` needs. Run as root, it also checks that
+   `WEB_USER` can read the config files
 5. creates the logs, cache and (local storage only) storage folders, and makes them
    writable by `WEB_USER`. This needs root; without it you get the `chown` command to run.
 6. writes `api/src/.user.ini` with 64 MB upload limits, if it doesn't exist yet (bigger

@@ -32,8 +32,10 @@
 # touch /etc (vhost and crontab lines are printed for you to install).
 set -uo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+# -P: the real path. Started through a symlink (~/www -> /var/www), the logical one would go through
+# /root, which WEB_USER can't enter, and end up in the vhost and crontab lines too.
+SCRIPT_DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+ROOT_DIR="$(cd -P "$SCRIPT_DIR/.." && pwd -P)"
 API_DIR="$ROOT_DIR/api"
 CONF_DIR="$API_DIR/configs"
 WEB_USER="${WEB_USER:-www-data}"
@@ -202,7 +204,12 @@ setup_configs() {
 			if [ "$name" = magrathea.conf ]; then
 				sed -i -E "s/^([[:space:]]*use_environment[[:space:]]*=).*/\\1 \"$ENVIRONMENT\"/" "$CONF_DIR/$name" || return 1
 			fi
-			chmod 640 "$CONF_DIR/$name"
+			chmod 640 "$CONF_DIR/$name" || return 1
+			# 640 as root:root would lock the app out of its own config.
+			if [ "$(id -u)" -eq 0 ]; then
+				chgrp "$(id -gn "$WEB_USER")" "$CONF_DIR/$name" \
+					|| fail "can't give $WEB_USER's group access to api/configs/$name -- is WEB_USER right?" || return 1
+			fi
 			warn "created api/configs/$name from its sample"
 			created=1
 		fi
@@ -221,6 +228,15 @@ setup_configs() {
 	fi
 }
 
+# Can WEB_USER read this file? Root can read anything, so asking as root proves nothing.
+web_user_can_read() {
+	if [ "$(id -u)" -eq 0 ] && [ "$WEB_USER" != root ]; then
+		runuser -u "$WEB_USER" -- test -r "$1"
+	else
+		test -r "$1"
+	fi
+}
+
 check_configs() {
 	local env="$ENVIRONMENT" configured
 	info "Checking configuration (environment: $env)"
@@ -234,6 +250,18 @@ check_configs() {
 	for file in magrathea.conf storage.conf processing.conf; do
 		php -r 'exit(is_array((@parse_ini_file($argv[1], true) ?: [])[$argv[2]] ?? null) ? 0 : 1);' "$CONF_DIR/$file" "$env" \
 			|| { fail "$file: no [$env] section (or the file doesn't parse)"; errors=1; }
+	done
+	[ $errors -eq 0 ] || return 1
+
+	if [ "$(id -u)" -eq 0 ] && [ "$WEB_USER" != root ]; then
+		command -v runuser >/dev/null \
+			|| fail "running as root and runuser is missing -- can't check that $WEB_USER reads the configs; run as $WEB_USER" || return 1
+	elif [ "$(id -un)" != "$WEB_USER" ]; then
+		warn "checking the configs as $(id -un), not $WEB_USER: the result says nothing about $WEB_USER's access to them"
+	fi
+	for file in magrathea.conf storage.conf processing.conf; do
+		web_user_can_read "$CONF_DIR/$file" \
+			|| { fail "$file: $WEB_USER can't read $CONF_DIR/$file -- give it access (chgrp to its group + chmod 640), and to the folders above"; errors=1; }
 	done
 	[ $errors -eq 0 ] || return 1
 
