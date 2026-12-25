@@ -14,6 +14,16 @@
 
 ---
 
+# Instances
+
+This project runs as several separate instances (different servers, storage drivers, buckets, databases). The instance I'm asking about is always running somewhere you can't reach.
+
+- Don't read local configs (`api/configs/*.conf`), the local database or local storage to work out how "the" instance is set up. The local copies belong to a dev checkout and say nothing about the instance in question.
+- Use the code and the `*.sample` configs to see what settings exist and how they behave, not what they're set to.
+- If an answer depends on an instance's actual values (driver, endpoint, region, bucket, data), ask me.
+
+---
+
 # Versioning
 
 - App version lives in `api/version` (plain text, no trailing newline) — read at runtime by `MagratheaPHP::AppVersion()` for the `/version` endpoint.
