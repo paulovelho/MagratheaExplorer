@@ -326,7 +326,7 @@ filename, and `x-content-type-options: nosniff`. A second request should show
 
 ## Web server
 
-Just the docroot. Leave out the `/storage` alias; `scripts/deploy.sh vhost` already
+Just the docroot. Leave out the `/storage` alias; `scripts/deploy.sh vhost <env>` already
 leaves it out when `driver = "s3"`.
 
 ## How S3 serving differs from local storage

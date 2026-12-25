@@ -78,7 +78,7 @@ on `r2.dev`, which is one more reason not to use it in production.
 
 ## Web server
 
-Just the docroot. Leave out the `/storage` alias; `scripts/deploy.sh vhost` already
+Just the docroot. Leave out the `/storage` alias; `scripts/deploy.sh vhost <env>` already
 leaves it out when `driver = "s3"`.
 
 ## How R2 serving differs from local storage

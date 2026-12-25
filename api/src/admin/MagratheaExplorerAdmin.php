@@ -2,22 +2,25 @@
 
 namespace MagratheaExplorer;
 
-include("api.php");
+// Absolute: the CLI (vendor/bin/magrathea) loads this class too, from another working directory.
+require_once __DIR__."/../api.php";
 
-use Magrathea2\Admin\Admin;
-use Magrathea2\Admin\AdminMenu;
-use Magrathea2\Admin\Features\ApiExplorer\ApiExplorer;
+use Magrathea\Admin\Admin;
+use Magrathea\Admin\AdminMenu;
+use Magrathea\Admin\Features\ApiExplorer\ApiExplorer;
 use MagratheaExplorer\Key\KeyAdmin;
 use MagratheaExplorer\Key\ScheduledDeletionAdmin;
+use MagratheaExplorer\Processing\ProcessingAdmin;
+use MagratheaExplorer\Provisioning\ProvisioningAdmin;
 use MagratheaExplorer\Share\ShareAdmin;
 
-class MagratheaExplorerAdmin extends Admin implements \Magrathea2\Admin\iAdmin {
+class MagratheaExplorerAdmin extends Admin implements \Magrathea\Admin\iAdmin {
 
 	private $features = [];
 
 	public function Initialize() {
 		try {
-			\Magrathea2\MagratheaPHP::Instance()->Connect();
+			\Magrathea\MagratheaPHP::Instance()->Connect();
 			$appName = SystemApi::AppName();
 		} catch(\Exception $ex) {
 			$appName = SystemApi::DEFAULT_APP_NAME;
@@ -44,11 +47,14 @@ class MagratheaExplorerAdmin extends Admin implements \Magrathea2\Admin\iAdmin {
 		parent::SetFeatures();
 		$this->LoadApi();
 		$this->features["key"] = new KeyAdmin();
+		$this->features["provisioning"] = new ProvisioningAdmin();
 		$this->features["scheduled-deletion"] = new ScheduledDeletionAdmin();
 		$this->features["browser"] = new BrowserAdmin();
 		$this->features["storage"] = new StorageAdmin();
 		$this->features["import"] = new ImportAdmin();
 		$this->features["duplicates"] = new DuplicatesAdmin();
+		$this->features["processing"] = new ProcessingAdmin();
+		$this->features["processing-config"] = new ProcessingConfigAdmin();
 		$this->features["share"] = new ShareAdmin();
 		$this->AddFeaturesArray($this->features);
 	}
@@ -59,8 +65,11 @@ class MagratheaExplorerAdmin extends Admin implements \Magrathea2\Admin\iAdmin {
 			->Add($this->features["browser"]->GetMenuItem())
 			->Add($this->features["import"]->GetMenuItem())
 			->Add($this->features["duplicates"]->GetMenuItem())
+			->Add($this->features["processing"]->GetMenuItem())
+			->Add($this->features["processing-config"]->GetMenuItem())
 			->Add($this->features["share"]->GetMenuItem())
 			->Add($this->features["key"]->GetMenuItem())
+			->Add($this->features["provisioning"]->GetMenuItem())
 			->Add($this->features["scheduled-deletion"]->GetMenuItem())
 			->Add($this->features["storage"]->GetMenuItem())
 

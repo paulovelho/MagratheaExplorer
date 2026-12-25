@@ -2,7 +2,7 @@
 
 namespace MagratheaExplorer\Storage;
 
-use Magrathea2\Singleton;
+use Magrathea\Singleton;
 
 class StorageFactory extends Singleton {
 
@@ -17,6 +17,11 @@ class StorageFactory extends Singleton {
 			default => throw new StorageException("unknown storage driver: ".$driver),
 		};
 		return $this->adapter;
+	}
+
+	/** Tests only: the adapter Get() returns; null = built from storage.conf again. */
+	public function SetAdapterForTests(?StorageAdapter $adapter): void {
+		$this->adapter = $adapter;
 	}
 
 }

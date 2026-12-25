@@ -2,7 +2,7 @@
 
 namespace MagratheaExplorer\File;
 
-use Magrathea2\DB\Database;
+use Magrathea\DB\Database;
 
 /**
  * Plain static class over the `file_tags` join table -- no Model/Control pair, since
@@ -52,6 +52,25 @@ class FileTagControl {
 			$tag->LoadObjectFromTableRow($row);
 			return $tag;
 		}, $rows);
+	}
+
+	/**
+	 * Every listed file's tag names in one query (a listing would otherwise run one per file).
+	 * @param int[] $fileIds
+	 * @return array<int, string[]> file id => tag names; files without tags are absent
+	 */
+	public static function GetTagNamesForFiles(array $fileIds): array {
+		$ids = array_values(array_unique(array_map("intval", $fileIds)));
+		if($ids === []) return [];
+		$rows = Database::Instance()->QueryAll(
+			"SELECT ft.file_id, t.name FROM `tags` t INNER JOIN `file_tags` ft ON ft.tag_id = t.id"
+			." WHERE ft.file_id IN (".implode(",", $ids).") ORDER BY t.id"
+		);
+		$byFile = [];
+		foreach($rows as $row) {
+			$byFile[(int)$row["file_id"]][] = (string)$row["name"];
+		}
+		return $byFile;
 	}
 
 	/** @return int[] ids of files carrying the given tag */

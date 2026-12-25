@@ -2,6 +2,7 @@ _compiled
 sftp-config.json
 magrathea.conf
 storage.conf
+processing.conf
 site.caddy
 logs/*.txt
 logs/*.log
@@ -31,3 +32,7 @@ app/node_modules
 */.dh-diag
 api/composer.phar
 
+
+# processor job dirs, dreamhost-check scratch (1.5.0)
+api/tmp/
+__pycache__/

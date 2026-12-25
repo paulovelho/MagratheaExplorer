@@ -51,7 +51,7 @@ download, but under their opaque token name.
 
 The `nosniff` header stops browsers from guessing a user-uploaded file's type and
 rendering it as something more dangerous than its sniffed `Content-Type`. The storage
-`.htaccess` doesn't set it; `scripts/deploy.sh vhost` includes it, and so does the `/storage`
+`.htaccess` doesn't set it; `scripts/deploy.sh vhost <env>` includes it, and so does the `/storage`
 block in `api/site.caddy.sample`.
 
 On Caddy, the `handle_path /storage/*` block in `api/site.caddy.sample` does the same

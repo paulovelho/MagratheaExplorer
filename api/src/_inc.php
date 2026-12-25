@@ -1,21 +1,11 @@
 <?php
-require "../vendor/autoload.php";
+// Shared bootstrap: setup only. It prints nothing and catches nothing -- the entry
+// points log a failure and answer a generic error. Also loaded by vendor/bin/magrathea
+// (composer.json's extra.magrathea.bootstrap), so every path here is absolute.
+// The code folders live in _autoload.php, which the tests load without this file.
+require __DIR__."/_autoload.php";
 
-try {
-	Magrathea2\MagratheaPHP::Instance()
-		->MinVersion("2.3.0")
-		->AppPath(realpath(dirname(__FILE__)))
-		->AddCodeFolder(
-			"admin",
-			"admin/Browser",
-			"admin/Storage",
-			"admin/Import",
-			"admin/Duplicates",
-			"shared",
-			"error-manager",
-		)
-		->AddFeature("Key", "Folder", "File", "Storage", "Share")
-		->Load();
-} catch(Exception $ex) {
-	\Magrathea2\p_r($ex);
-}
+Magrathea\MagratheaPHP::Instance()
+	->Prod()
+	->Load()
+	->Connect();

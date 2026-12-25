@@ -2,11 +2,13 @@
 
 namespace MagratheaExplorer\Folder;
 
-use Magrathea2\DB\Database;
+use Magrathea\DB\Database;
+use Magrathea\MagratheaModelControl;
 use MagratheaExplorer\ErrorCodes;
 use MagratheaExplorer\Key\Key;
 
-class FolderControl extends \MagratheaExplorer\Folder\Base\FolderControlBase {
+class FolderControl extends MagratheaModelControl {
+	protected static $model = Folder::class;
 
 	public static function CreateRoot(Key $key): Folder {
 		$folder = new Folder();
@@ -35,7 +37,8 @@ class FolderControl extends \MagratheaExplorer\Folder\Base\FolderControlBase {
 	 * (see plan.md §0). Public API controllers use GetForKeyByUuid() instead.
 	 */
 	public static function GetForKey(Key $key, int $id): Folder {
-		$folder = self::GetRowWhere(["id" => $id, "key_id" => $key->id]);
+		// a folder pending a recursive delete is gone (FolderDeletion)
+		$folder = self::GetRowWhere(["id" => $id, "key_id" => $key->id, "deleting_at" => null]);
 		if($folder === null) {
 			ErrorCodes::Instance()->ThrowException(4042);
 		}
@@ -44,7 +47,7 @@ class FolderControl extends \MagratheaExplorer\Folder\Base\FolderControlBase {
 
 	/** Uuid counterpart of GetForKey() -- the public API's lookup path. Same 404 reasoning. */
 	public static function GetForKeyByUuid(Key $key, string $uuid): Folder {
-		$folder = self::GetRowWhere(["uuid" => $uuid, "key_id" => $key->id]);
+		$folder = self::GetRowWhere(["uuid" => $uuid, "key_id" => $key->id, "deleting_at" => null]);
 		if($folder === null) {
 			ErrorCodes::Instance()->ThrowException(4042);
 		}
@@ -56,6 +59,22 @@ class FolderControl extends \MagratheaExplorer\Folder\Base\FolderControlBase {
 		if($id === null) return null;
 		$folder = self::GetRowWhere(["id" => $id]);
 		return $folder !== null ? $folder->uuid : null;
+	}
+
+	/**
+	 * UuidFor() for many folder ids in one query.
+	 * @param int[] $ids
+	 * @return array<int, string> folder id => uuid; unknown ids are absent
+	 */
+	public static function UuidsFor(array $ids): array {
+		$ids = array_values(array_unique(array_map("intval", $ids)));
+		if($ids === []) return [];
+		$rows = Database::Instance()->QueryAll("SELECT `id`, `uuid` FROM `folders` WHERE `id` IN (".implode(",", $ids).")");
+		$uuids = [];
+		foreach($rows as $row) {
+			$uuids[(int)$row["id"]] = (string)$row["uuid"];
+		}
+		return $uuids;
 	}
 
 	public static function Create(Key $key, ?Folder $parent, string $name): Folder {
@@ -157,7 +176,7 @@ class FolderControl extends \MagratheaExplorer\Folder\Base\FolderControlBase {
 		if(count($children) > 0) {
 			ErrorCodes::Instance()->ThrowException(4003);
 		}
-		$files = \MagratheaExplorer\File\Base\FileControlBase::GetSimpleWhere("`folder_id` = ".(int)$folder->id);
+		$files = \MagratheaExplorer\File\FileControl::GetSimpleWhere("`folder_id` = ".(int)$folder->id);
 		if(count($files) > 0) {
 			ErrorCodes::Instance()->ThrowException(4003);
 		}
